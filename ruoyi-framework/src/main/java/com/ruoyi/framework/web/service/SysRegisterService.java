@@ -1,15 +1,18 @@
 package com.ruoyi.framework.web.service;
 
+import java.util.Random;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.RegisterBody;
 import com.ruoyi.common.core.redis.RedisCache;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.exception.user.CaptchaException;
 import com.ruoyi.common.exception.user.CaptchaExpireException;
 import com.ruoyi.common.utils.DateUtils;
@@ -27,7 +30,7 @@ import com.ruoyi.system.service.ISysVerifyCodeService;
  * 
  * @author ruoyi-zhongzhou
  */
-@Component
+@Service
 public class SysRegisterService
 {
     private static final Logger log = LoggerFactory.getLogger(SysRegisterService.class);
@@ -43,6 +46,9 @@ public class SysRegisterService
 
     @Autowired
     private ISysVerifyCodeService verifyCodeService;
+
+    /** 最大重试次数 */
+    private static final int MAX_RETRY_COUNT = 3;
 
     /**
      * 注册
@@ -275,26 +281,35 @@ public class SysRegisterService
             prefix = "user";
         }
         
-        // 生成唯一用户名
-        String username = prefix;
-        int suffix = 0;
-        SysUser user = new SysUser();
-        while (!userService.checkUserNameUnique(user))
+        // 确保用户名以字母开头（数据库要求）
+        if (!Character.isLetter(prefix.charAt(0)))
         {
-            suffix++;
-            user.setUserName(prefix + suffix);
-            if (suffix > 1000)
-            {
-                // 防止无限循环
-                username = prefix + System.currentTimeMillis() % 10000;
-                break;
-            }
-        }
-        if (suffix <= 1000)
-        {
-            username = prefix + suffix;
+            prefix = "u" + prefix;
         }
         
+        // 限制前缀长度
+        if (prefix.length() > 12)
+        {
+            prefix = prefix.substring(0, 12);
+        }
+        
+        // 生成唯一用户名（使用数据库唯一约束 + 重试机制）
+        Random random = new Random();
+        for (int i = 0; i < MAX_RETRY_COUNT; i++)
+        {
+            int suffix = random.nextInt(10000);
+            String username = prefix + suffix;
+            
+            SysUser user = new SysUser();
+            user.setUserName(username);
+            if (userService.checkUserNameUnique(user))
+            {
+                return username;
+            }
+        }
+        
+        // 兜底：使用时间戳 + 随机数
+        String username = prefix + System.currentTimeMillis() % 100000;
         return username;
     }
 

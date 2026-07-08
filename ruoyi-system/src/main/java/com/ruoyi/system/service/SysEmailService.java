@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import com.ruoyi.common.exception.ServiceException;
 
 /**
  * 邮件服务
@@ -51,8 +52,8 @@ public class SysEmailService
         }
         catch (Exception e)
         {
-            log.error("验证码邮件发送失败: to={}, error={}", to, e.getMessage());
-            throw new RuntimeException("邮件发送失败: " + e.getMessage());
+            log.error("验证码邮件发送失败: to={}, error={}", to, e.getClass().getSimpleName());
+            throw new ServiceException("邮件发送失败，请稍后重试");
         }
     }
 

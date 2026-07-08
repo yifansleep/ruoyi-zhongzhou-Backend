@@ -2,10 +2,13 @@ package com.ruoyi.system.service.impl;
 
 import java.util.Calendar;
 import java.util.Date;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import com.ruoyi.common.core.domain.SysVerifyCode;
 import com.ruoyi.common.exception.ServiceException;
@@ -31,6 +34,15 @@ public class SysVerifyCodeServiceImpl implements ISysVerifyCodeService
     @Autowired
     private SysSmsService smsService;
 
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    /** 验证码错误最大次数 */
+    private static final int MAX_VERIFY_COUNT = 5;
+
+    /** 每分钟发送上限 */
+    private static final int MINUTE_SEND_LIMIT = 1;
+
     /**
      * 发送验证码
      */
@@ -46,7 +58,20 @@ public class SysVerifyCodeServiceImpl implements ISysVerifyCodeService
             throw new ServiceException("类型不能为空");
         }
 
-        // 校验发送频率
+        // 校验发送频率 - 分钟级限制
+        String minuteKey = "verify_code:minute:" + type + ":" + purpose + ":" + target;
+        Long minuteCount = redisTemplate.opsForValue().increment(minuteKey);
+        if (minuteCount != null && minuteCount > MINUTE_SEND_LIMIT)
+        {
+            throw new ServiceException("发送过于频繁，请稍后再试");
+        }
+        // 设置分钟级key过期时间
+        if (minuteCount != null && minuteCount == 1)
+        {
+            redisTemplate.expire(minuteKey, 60, TimeUnit.SECONDS);
+        }
+
+        // 校验发送频率 - 日级限制
         if (TYPE_SMS.equals(type))
         {
             int count = countTodaySend(target, type, purpose);
@@ -63,18 +88,8 @@ public class SysVerifyCodeServiceImpl implements ISysVerifyCodeService
         int expireMinutes = TYPE_EMAIL.equals(type) ? EMAIL_CODE_EXPIRE_MINUTES : SMS_CODE_EXPIRE_MINUTES;
         Date expireTime = addMinutes(new Date(), expireMinutes);
 
-        // 保存验证码
-        SysVerifyCode verifyCode = new SysVerifyCode();
-        verifyCode.setTarget(target);
-        verifyCode.setType(type);
-        verifyCode.setPurpose(purpose);
-        verifyCode.setCode(code);
-        verifyCode.setStatus(STATUS_UNUSED);
-        verifyCode.setSendIp(sendIp);
-        verifyCode.setVerifyCount(0);
-        verifyCode.setExpireTime(expireTime);
-        verifyCode.setCreateTime(new Date());
-        verifyCodeMapper.insertVerifyCode(verifyCode);
+        // 保存验证码（带事务）
+        saveVerifyCode(target, type, purpose, code, sendIp, expireTime);
 
         // 发送验证码
         if (TYPE_EMAIL.equals(type))
@@ -87,6 +102,25 @@ public class SysVerifyCodeServiceImpl implements ISysVerifyCodeService
         }
 
         return "发送成功";
+    }
+
+    /**
+     * 保存验证码（事务方法）
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void saveVerifyCode(String target, String type, String purpose, String code, String sendIp, Date expireTime)
+    {
+        SysVerifyCode verifyCode = new SysVerifyCode();
+        verifyCode.setTarget(target);
+        verifyCode.setType(type);
+        verifyCode.setPurpose(purpose);
+        verifyCode.setCode(code);
+        verifyCode.setStatus(STATUS_UNUSED);
+        verifyCode.setSendIp(sendIp);
+        verifyCode.setVerifyCount(0);
+        verifyCode.setExpireTime(expireTime);
+        verifyCode.setCreateTime(new Date());
+        verifyCodeMapper.insertVerifyCode(verifyCode);
     }
 
     /**
@@ -103,6 +137,14 @@ public class SysVerifyCodeServiceImpl implements ISysVerifyCodeService
         SysVerifyCode verifyCode = verifyCodeMapper.selectVerifyCode(target, type, purpose, STATUS_UNUSED);
         if (verifyCode == null)
         {
+            return false;
+        }
+
+        // 检查是否已超过最大验证次数
+        if (verifyCode.getVerifyCount() >= MAX_VERIFY_COUNT)
+        {
+            // 使验证码失效
+            verifyCodeMapper.updateVerifyCodeStatus(verifyCode.getId(), STATUS_EXPIRED, verifyIp, new Date());
             return false;
         }
 
