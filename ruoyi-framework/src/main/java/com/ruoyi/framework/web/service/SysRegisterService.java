@@ -1,5 +1,7 @@
 package com.ruoyi.framework.web.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import com.ruoyi.common.constant.CacheConstants;
@@ -18,15 +20,18 @@ import com.ruoyi.framework.manager.AsyncManager;
 import com.ruoyi.framework.manager.factory.AsyncFactory;
 import com.ruoyi.system.service.ISysConfigService;
 import com.ruoyi.system.service.ISysUserService;
+import com.ruoyi.system.service.ISysVerifyCodeService;
 
 /**
  * 注册校验方法
  * 
- * @author ruoyi
+ * @author ruoyi-zhongzhou
  */
 @Component
 public class SysRegisterService
 {
+    private static final Logger log = LoggerFactory.getLogger(SysRegisterService.class);
+
     @Autowired
     private ISysUserService userService;
 
@@ -35,6 +40,9 @@ public class SysRegisterService
 
     @Autowired
     private RedisCache redisCache;
+
+    @Autowired
+    private ISysVerifyCodeService verifyCodeService;
 
     /**
      * 注册
@@ -90,6 +98,204 @@ public class SysRegisterService
             }
         }
         return msg;
+    }
+
+    /**
+     * 邮箱注册
+     * 
+     * @param registerBody 注册信息
+     * @param registerIp 注册IP
+     * @return 结果消息
+     */
+    public String registerByEmail(RegisterBody registerBody, String registerIp)
+    {
+        String msg = "";
+        String email = registerBody.getEmail();
+        String emailCode = registerBody.getEmailCode();
+        String password = registerBody.getPassword();
+        
+        SysUser sysUser = new SysUser();
+        sysUser.setEmail(email);
+        sysUser.setRegisterType("email");
+
+        // 校验邮箱验证码
+        if (StringUtils.isEmpty(email))
+        {
+            msg = "邮箱不能为空";
+        }
+        else if (StringUtils.isEmpty(emailCode))
+        {
+            msg = "验证码不能为空";
+        }
+        else if (!verifyCodeService.verifyCode(email, ISysVerifyCodeService.TYPE_EMAIL, 
+                ISysVerifyCodeService.PURPOSE_REGISTER, emailCode, registerIp))
+        {
+            msg = "验证码校验失败";
+        }
+        else if (StringUtils.isEmpty(password))
+        {
+            msg = "用户密码不能为空";
+        }
+        else if (password.length() < UserConstants.PASSWORD_MIN_LENGTH
+                || password.length() > UserConstants.PASSWORD_MAX_LENGTH)
+        {
+            msg = "密码长度必须在5到20个字符之间";
+        }
+        else if (!userService.checkEmailUnique(sysUser))
+        {
+            msg = "保存用户失败，邮箱已被注册";
+        }
+        else
+        {
+            // 生成用户名：email前缀 + 随机数
+            String username = generateUsername(email);
+            sysUser.setUserName(username);
+            sysUser.setNickName(username);
+            sysUser.setEmailVerifyStatus("1"); // 已验证
+            sysUser.setPhonenumberVerifyStatus("0"); // 未验证
+            sysUser.setRegisterIp(registerIp);
+            sysUser.setPwdUpdateDate(DateUtils.getNowDate());
+            sysUser.setPassword(SecurityUtils.encryptPassword(password));
+            
+            boolean regFlag = userService.registerUser(sysUser);
+            if (!regFlag)
+            {
+                msg = "注册失败,请联系系统管理人员";
+            }
+            else
+            {
+                // 使验证码失效
+                verifyCodeService.invalidateCode(email, ISysVerifyCodeService.TYPE_EMAIL, 
+                        ISysVerifyCodeService.PURPOSE_REGISTER);
+                AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.REGISTER, MessageUtils.message("user.register.success")));
+                log.info("邮箱注册成功: email={}", email);
+            }
+        }
+        return msg;
+    }
+
+    /**
+     * 手机号注册
+     * 
+     * @param registerBody 注册信息
+     * @param registerIp 注册IP
+     * @return 结果消息
+     */
+    public String registerByPhone(RegisterBody registerBody, String registerIp)
+    {
+        String msg = "";
+        String phonenumber = registerBody.getPhonenumber();
+        String smsCode = registerBody.getSmsCode();
+        String password = registerBody.getPassword();
+        
+        SysUser sysUser = new SysUser();
+        sysUser.setPhonenumber(phonenumber);
+        sysUser.setRegisterType("phone");
+
+        // 校验短信验证码
+        if (StringUtils.isEmpty(phonenumber))
+        {
+            msg = "手机号不能为空";
+        }
+        else if (StringUtils.isEmpty(smsCode))
+        {
+            msg = "验证码不能为空";
+        }
+        else if (!verifyCodeService.verifyCode(phonenumber, ISysVerifyCodeService.TYPE_SMS, 
+                ISysVerifyCodeService.PURPOSE_REGISTER, smsCode, registerIp))
+        {
+            msg = "验证码校验失败";
+        }
+        else if (StringUtils.isEmpty(password))
+        {
+            msg = "用户密码不能为空";
+        }
+        else if (password.length() < UserConstants.PASSWORD_MIN_LENGTH
+                || password.length() > UserConstants.PASSWORD_MAX_LENGTH)
+        {
+            msg = "密码长度必须在5到20个字符之间";
+        }
+        else if (!userService.checkPhoneUnique(sysUser))
+        {
+            msg = "保存用户失败，手机号已被注册";
+        }
+        else
+        {
+            // 生成用户名：phone + 随机数
+            String username = generateUsername(phonenumber);
+            sysUser.setUserName(username);
+            sysUser.setNickName(username);
+            sysUser.setEmailVerifyStatus("0"); // 未验证
+            sysUser.setPhonenumberVerifyStatus("1"); // 已验证
+            sysUser.setRegisterIp(registerIp);
+            sysUser.setPwdUpdateDate(DateUtils.getNowDate());
+            sysUser.setPassword(SecurityUtils.encryptPassword(password));
+            
+            boolean regFlag = userService.registerUser(sysUser);
+            if (!regFlag)
+            {
+                msg = "注册失败,请联系系统管理人员";
+            }
+            else
+            {
+                // 使验证码失效
+                verifyCodeService.invalidateCode(phonenumber, ISysVerifyCodeService.TYPE_SMS, 
+                        ISysVerifyCodeService.PURPOSE_REGISTER);
+                AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.REGISTER, MessageUtils.message("user.register.success")));
+                log.info("手机号注册成功: phonenumber={}", phonenumber);
+            }
+        }
+        return msg;
+    }
+
+    /**
+     * 生成用户名
+     * 
+     * @param target 邮箱或手机号
+     * @return 用户名
+     */
+    private String generateUsername(String target)
+    {
+        String prefix;
+        if (target.contains("@"))
+        {
+            // 邮箱：取@前面的部分
+            prefix = target.substring(0, target.indexOf("@"));
+        }
+        else
+        {
+            // 手机号：取后6位
+            prefix = target.length() > 6 ? target.substring(target.length() - 6) : target;
+        }
+        
+        // 清理特殊字符
+        prefix = prefix.replaceAll("[^a-zA-Z0-9]", "");
+        if (prefix.isEmpty())
+        {
+            prefix = "user";
+        }
+        
+        // 生成唯一用户名
+        String username = prefix;
+        int suffix = 0;
+        SysUser user = new SysUser();
+        while (!userService.checkUserNameUnique(user))
+        {
+            suffix++;
+            user.setUserName(prefix + suffix);
+            if (suffix > 1000)
+            {
+                // 防止无限循环
+                username = prefix + System.currentTimeMillis() % 10000;
+                break;
+            }
+        }
+        if (suffix <= 1000)
+        {
+            username = prefix + suffix;
+        }
+        
+        return username;
     }
 
     /**

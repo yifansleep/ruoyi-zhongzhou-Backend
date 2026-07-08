@@ -18,7 +18,7 @@ import com.ruoyi.common.xss.Xss;
 /**
  * 用户对象 sys_user
  * 
- * @author ruoyi
+ * @author ruoyi-zhongzhou
  */
 public class SysUser extends BaseEntity
 {
@@ -39,6 +39,10 @@ public class SysUser extends BaseEntity
     /** 用户昵称 */
     @Excel(name = "用户名称")
     private String nickName;
+
+    /** 用户类型 */
+    @Excel(name = "用户类型")
+    private String userType;
 
     /** 用户邮箱 */
     @Excel(name = "用户邮箱")
@@ -76,6 +80,18 @@ public class SysUser extends BaseEntity
 
     /** 密码最后更新时间 */
     private Date pwdUpdateDate;
+
+    /** 邮箱验证状态（0未验证 1已验证） */
+    private String emailVerifyStatus;
+
+    /** 手机验证状态（0未验证 1已验证） */
+    private String phonenumberVerifyStatus;
+
+    /** 注册类型 */
+    private String registerType;
+
+    /** 注册IP */
+    private String registerIp;
 
     /** 部门对象 */
     @Excels({
@@ -154,6 +170,17 @@ public class SysUser extends BaseEntity
     public void setUserName(String userName)
     {
         this.userName = userName;
+    }
+
+    @Size(min = 0, max = 2, message = "用户类型长度不能超过2个字符")
+    public String getUserType()
+    {
+        return userType;
+    }
+
+    public void setUserType(String userType)
+    {
+        this.userType = userType;
     }
 
     @Email(message = "邮箱格式不正确")
@@ -260,6 +287,46 @@ public class SysUser extends BaseEntity
         this.pwdUpdateDate = pwdUpdateDate;
     }
 
+    public String getEmailVerifyStatus()
+    {
+        return emailVerifyStatus;
+    }
+
+    public void setEmailVerifyStatus(String emailVerifyStatus)
+    {
+        this.emailVerifyStatus = emailVerifyStatus;
+    }
+
+    public String getPhonenumberVerifyStatus()
+    {
+        return phonenumberVerifyStatus;
+    }
+
+    public void setPhonenumberVerifyStatus(String phonenumberVerifyStatus)
+    {
+        this.phonenumberVerifyStatus = phonenumberVerifyStatus;
+    }
+
+    public String getRegisterType()
+    {
+        return registerType;
+    }
+
+    public void setRegisterType(String registerType)
+    {
+        this.registerType = registerType;
+    }
+
+    public String getRegisterIp()
+    {
+        return registerIp;
+    }
+
+    public void setRegisterIp(String registerIp)
+    {
+        this.registerIp = registerIp;
+    }
+
     public SysDept getDept()
     {
         return dept;
@@ -317,6 +384,7 @@ public class SysUser extends BaseEntity
             .append("deptId", getDeptId())
             .append("userName", getUserName())
             .append("nickName", getNickName())
+            .append("userType", getUserType())
             .append("email", getEmail())
             .append("phonenumber", getPhonenumber())
             .append("sex", getSex())
@@ -327,6 +395,10 @@ public class SysUser extends BaseEntity
             .append("loginIp", getLoginIp())
             .append("loginDate", getLoginDate())
             .append("pwdUpdateDate", getPwdUpdateDate())
+            .append("emailVerifyStatus", getEmailVerifyStatus())
+            .append("phonenumberVerifyStatus", getPhonenumberVerifyStatus())
+            .append("registerType", getRegisterType())
+            .append("registerIp", getRegisterIp())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("updateBy", getUpdateBy())
