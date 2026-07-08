@@ -48,6 +48,18 @@ public class SysUser extends BaseEntity
     @Excel(name = "手机号码", cellType = ColumnType.TEXT)
     private String phonenumber;
 
+    /** 邮箱验证状态（0未验证 1已验证） */
+    private String emailVerifyStatus;
+
+    /** 手机验证状态（0未验证 1已验证） */
+    private String phonenumberVerifyStatus;
+
+    /** 注册类型（default/email/phone） */
+    private String registerType;
+
+    /** 注册IP */
+    private String registerIp;
+
     /** 用户性别 */
     @Excel(name = "用户性别", readConverterExp = "0=男,1=女,2=未知")
     private String sex;
@@ -177,6 +189,46 @@ public class SysUser extends BaseEntity
     public void setPhonenumber(String phonenumber)
     {
         this.phonenumber = phonenumber;
+    }
+
+    public String getEmailVerifyStatus()
+    {
+        return emailVerifyStatus;
+    }
+
+    public void setEmailVerifyStatus(String emailVerifyStatus)
+    {
+        this.emailVerifyStatus = emailVerifyStatus;
+    }
+
+    public String getPhonenumberVerifyStatus()
+    {
+        return phonenumberVerifyStatus;
+    }
+
+    public void setPhonenumberVerifyStatus(String phonenumberVerifyStatus)
+    {
+        this.phonenumberVerifyStatus = phonenumberVerifyStatus;
+    }
+
+    public String getRegisterType()
+    {
+        return registerType;
+    }
+
+    public void setRegisterType(String registerType)
+    {
+        this.registerType = registerType;
+    }
+
+    public String getRegisterIp()
+    {
+        return registerIp;
+    }
+
+    public void setRegisterIp(String registerIp)
+    {
+        this.registerIp = registerIp;
     }
 
     public String getSex()
@@ -318,6 +370,10 @@ public class SysUser extends BaseEntity
             .append("userName", getUserName())
             .append("nickName", getNickName())
             .append("email", getEmail())
+            .append("emailVerifyStatus", getEmailVerifyStatus())
+            .append("phonenumberVerifyStatus", getPhonenumberVerifyStatus())
+            .append("registerType", getRegisterType())
+            .append("registerIp", getRegisterIp())
             .append("phonenumber", getPhonenumber())
             .append("sex", getSex())
             .append("avatar", getAvatar())
