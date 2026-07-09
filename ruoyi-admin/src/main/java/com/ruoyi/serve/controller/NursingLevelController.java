@@ -107,7 +107,7 @@ public class NursingLevelController extends BaseController
         @ApiResponse(responseCode = "200", description = "请求成功", content = @Content(schema = @Schema(implementation = R.class)))
     })
     @PreAuthorize("@ss.hasPermi('nursing:level:list')")
-    @GetMapping("/listAll")
+    @GetMapping("/all")
     public R<List<NursingLevel>> listAll()
     {
         List<NursingLevel> list = nursingLevelService.selectNursingLevelAll();
