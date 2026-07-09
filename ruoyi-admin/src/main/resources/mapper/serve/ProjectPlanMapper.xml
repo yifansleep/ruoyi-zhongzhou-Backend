@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.serve.mapper.ProjectPlanMapper">
+
+    <resultMap type="ProjectPlan" id="ProjectPlanResult">
+        <result property="id" column="id"/>
+        <result property="planId" column="plan_id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="executeTime" column="execute_time"/>
+        <result property="executeCycle" column="execute_cycle"/>
+        <result property="executeFrequency" column="execute_frequency"/>
+        <result property="remark" column="remark"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="projectName" column="project_name"/>
+    </resultMap>
+
+    <sql id="selectProjectPlanVo">
+        select pp.id, pp.plan_id, pp.project_id, pp.execute_time, pp.execute_cycle, 
+               pp.execute_frequency, pp.remark, pp.create_by, pp.create_time,
+               np.name as project_name
+        from project_plan pp
+        left join nursing_project np on pp.project_id = np.id
+    </sql>
+
+    <select id="selectProjectPlanList" parameterType="ProjectPlan" resultMap="ProjectPlanResult">
+        <include refid="selectProjectPlanVo"/>
+        <where>
+            <if test="planId != null">
+                and pp.plan_id = #{planId}
+            </if>
+            <if test="projectId != null">
+                and pp.project_id = #{projectId}
+            </if>
+            <if test="executeCycle != null">
+                and pp.execute_cycle = #{executeCycle}
+            </if>
+        </where>
+        order by pp.id desc
+    </select>
+
+    <select id="selectProjectPlanByPlanId" parameterType="Long" resultMap="ProjectPlanResult">
+        <include refid="selectProjectPlanVo"/>
+        where pp.plan_id = #{planId}
+        order by pp.id desc
+    </select>
+
+    <select id="selectProjectPlanById" parameterType="Long" resultMap="ProjectPlanResult">
+        <include refid="selectProjectPlanVo"/>
+        where pp.id = #{id}
+    </select>
+
+    <insert id="insertProjectPlan" parameterType="ProjectPlan" useGeneratedKeys="true" keyProperty="id">
+        insert into project_plan
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="planId != null">plan_id,</if>
+            <if test="projectId != null">project_id,</if>
+            <if test="executeTime != null and executeTime != ''">execute_time,</if>
+            <if test="executeCycle != null">execute_cycle,</if>
+            <if test="executeFrequency != null">execute_frequency,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="planId != null">#{planId},</if>
+            <if test="projectId != null">#{projectId},</if>
+            <if test="executeTime != null and executeTime != ''">#{executeTime},</if>
+            <if test="executeCycle != null">#{executeCycle},</if>
+            <if test="executeFrequency != null">#{executeFrequency},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateProjectPlan" parameterType="ProjectPlan">
+        update project_plan
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="planId != null">plan_id = #{planId},</if>
+            <if test="projectId != null">project_id = #{projectId},</if>
+            <if test="executeTime != null and executeTime != ''">execute_time = #{executeTime},</if>
+            <if test="executeCycle != null">execute_cycle = #{executeCycle},</if>
+            <if test="executeFrequency != null">execute_frequency = #{executeFrequency},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteProjectPlanById" parameterType="Long">
+        delete from project_plan where id = #{id}
+    </delete>
+
+    <delete id="deleteProjectPlanByIds" parameterType="String">
+        delete from project_plan where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteProjectPlanByPlanId" parameterType="Long">
+        delete from project_plan where plan_id = #{planId}
+    </delete>
+</mapper>

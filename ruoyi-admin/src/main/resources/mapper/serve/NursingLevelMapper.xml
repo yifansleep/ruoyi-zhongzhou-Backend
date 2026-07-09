@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.serve.mapper.NursingLevelMapper">
+
+    <resultMap type="NursingLevel" id="NursingLevelResult">
+        <result property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="planId" column="plan_id"/>
+        <result property="fee" column="fee"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="planName" column="plan_name"/>
+    </resultMap>
+
+    <sql id="selectNursingLevelVo">
+        select nl.id, nl.name, nl.plan_id, nl.fee, nl.description, nl.status, nl.remark,
+               nl.create_by, nl.create_time, nl.update_by, nl.update_time,
+               np.plan_name
+        from nursing_level nl
+        left join nursing_plan np on nl.plan_id = np.id
+    </sql>
+
+    <select id="selectNursingLevelList" parameterType="NursingLevel" resultMap="NursingLevelResult">
+        <include refid="selectNursingLevelVo"/>
+        <where>
+            <if test="name != null and name != ''">
+                and nl.name like concat('%', #{name}, '%')
+            </if>
+            <if test="planId != null">
+                and nl.plan_id = #{planId}
+            </if>
+            <if test="fee != null">
+                and nl.fee = #{fee}
+            </if>
+            <if test="status != null">
+                and nl.status = #{status}
+            </if>
+        </where>
+        order by nl.id desc
+    </select>
+
+    <select id="selectNursingLevelAll" resultMap="NursingLevelResult">
+        <include refid="selectNursingLevelVo"/>
+        where nl.status = 1
+        order by nl.id desc
+    </select>
+
+    <select id="selectNursingLevelById" parameterType="Long" resultMap="NursingLevelResult">
+        <include refid="selectNursingLevelVo"/>
+        where nl.id = #{id}
+    </select>
+
+    <insert id="insertNursingLevel" parameterType="NursingLevel" useGeneratedKeys="true" keyProperty="id">
+        insert into nursing_level
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null and name != ''">name,</if>
+            <if test="planId != null">plan_id,</if>
+            <if test="fee != null">fee,</if>
+            <if test="description != null">description,</if>
+            <if test="status != null">status,</if>
+            <if test="remark != null">remark,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="name != null and name != ''">#{name},</if>
+            <if test="planId != null">#{planId},</if>
+            <if test="fee != null">#{fee},</if>
+            <if test="description != null">#{description},</if>
+            <if test="status != null">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateNursingLevel" parameterType="NursingLevel">
+        update nursing_level
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="planId != null">plan_id = #{planId},</if>
+            <if test="fee != null">fee = #{fee},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteNursingLevelById" parameterType="Long">
+        delete from nursing_level where id = #{id}
+    </delete>
+
+    <delete id="deleteNursingLevelByIds" parameterType="String">
+        delete from nursing_level where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>
