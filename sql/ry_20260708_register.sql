@@ -45,7 +45,3 @@ alter table sys_user add column register_ip varchar(128) default '' comment '注
 drop table if exists sys_verify_code;
 
 -- 回滚：删除 sys_user 扩展字段（按添加顺序反向删除）
-alter table sys_user drop column if exists register_ip;
-alter table sys_user drop column if exists register_type;
-alter table sys_user drop column if exists phonenumber_verify_status;
-alter table sys_user drop column if exists email_verify_status;
